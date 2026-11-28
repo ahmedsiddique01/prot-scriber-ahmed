@@ -414,7 +414,9 @@ mod tests {
     /// annotating with less filtering than it should.
     #[test]
     fn the_built_in_lists_parse() {
-        assert_eq!(NON_INFORMATIVE_WORDS_REGEXS.len(), 10);
+        // 10 until 28.11.2026, when '(?i)\bof\b' was added beside 'the'/'and'/'or'/'from'/'to':
+        // it is as much a function word as they are, and was simply missing.
+        assert_eq!(NON_INFORMATIVE_WORDS_REGEXS.len(), 11);
         assert_eq!(BLACKLIST_STITLE_REGEXS.len(), 12);
         // 27 until 02.09.2026, when the six expressions that also stood in the blacklist were
         // removed from every filter list: the blacklist decides whether a hit is worth

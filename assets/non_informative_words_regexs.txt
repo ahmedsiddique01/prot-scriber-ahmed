@@ -15,6 +15,7 @@
 (?i)\bor\b
 (?i)\bfrom\b
 (?i)\bto\b
+(?i)\bof\b
 
 # Words that say a protein is a protein.
 (?i)\bmember\b

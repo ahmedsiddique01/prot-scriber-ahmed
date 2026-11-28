@@ -205,10 +205,14 @@ pub fn generate_human_readable_description(
         words
     };
 
-    // Find the highest scoring phrase each description has to offer:
+    // Find the highest scoring phrase each description has to offer. A connector word
+    // (`FUNCTIONAL_WORDS`) left dangling at either end -- nothing informative before it, or
+    // nothing informative after -- is trimmed off: see `trim_dangling_functional_words`.
     for scored in annotation.scored.iter_mut() {
-        scored.phrase =
-            highest_scoring_phrase(&scored.words, &ciic).map(|(words, score)| Phrase { words, score });
+        scored.phrase = highest_scoring_phrase(&scored.words, &ciic)
+            .map(|(words, score)| trim_dangling_functional_words(words, score))
+            .filter(|(words, _)| !words.is_empty())
+            .map(|(words, score)| Phrase { words, score });
     }
 
     // The distinct phrases, ranked. Two descriptions proposing the same phrase propose it once,
@@ -332,6 +336,41 @@ pub fn highest_scoring_phrase(
         }
     }
     result
+}
+
+/// Strips a leading or trailing connector word (`FUNCTIONAL_WORDS` -- 'and', 'of', and the like)
+/// from a chosen phrase, repeatedly, until what is left starts and ends on something else -- an
+/// informative word, or a non-informative word that is not one of these six. A connector at
+/// either end has nothing on that side to connect, which is exactly what it means for the word
+/// the DAG kept it next to there to have scored too low to make the cut: 'and' surviving at the
+/// end of 'arm repeat protein interacting and' says a word that would have followed it did not.
+///
+/// Mid-phrase, a connector is left alone: 'x and z', with some lower-scoring 'y' skipped between
+/// them, still reads as a connector joining two things that are both actually there.
+///
+/// Does not re-test a word against `non_informative_words_regexs`: a connector is by construction
+/// not scored, so `ciic` -- which `highest_scoring_phrase` already consulted to score every word
+/// of `words` -- does not contain it either, and checking that costs nothing further here. Returns
+/// the words that are left and the score with each trimmed word's `NON_INFORMATIVE_WORD_SCORE`
+/// subtracted back out; an empty result means the phrase was connectors only, which is not a
+/// phrase at all.
+///
+/// # Arguments
+///
+/// * `words` - The phrase `highest_scoring_phrase` chose, in order.
+/// * `score` - What it scored.
+fn trim_dangling_functional_words(mut words: Vec<String>, mut score: f64) -> (Vec<String>, f64) {
+    let is_dangling_connector =
+        |w: &str| crate::default::FUNCTIONAL_WORDS.contains(&w.to_lowercase().as_str());
+    while words.first().is_some_and(|w| is_dangling_connector(w)) {
+        words.remove(0);
+        score -= NON_INFORMATIVE_WORD_SCORE;
+    }
+    while words.last().is_some_and(|w| is_dangling_connector(w)) {
+        words.pop();
+        score -= NON_INFORMATIVE_WORD_SCORE;
+    }
+    (words, score)
 }
 
 /// Given filtered Hit descriptions it splits each word and returns a vector.
@@ -673,6 +712,67 @@ mod tests {
             longer - shorter,
             epsilon = 1e-15
         );
+    }
+
+    /// A connector word (`FUNCTIONAL_WORDS`) at either end of a chosen phrase is trimmed off,
+    /// because there being nothing informative on that side of it IS what it means for whatever it
+    /// would have connected to have scored too low to make the cut.
+    #[test]
+    fn a_dangling_connector_is_trimmed_from_either_end() {
+        let leading = vec!["and".to_string(), "receptor".to_string(), "kinase".to_string()];
+        let (words, _) = trim_dangling_functional_words(leading.clone(), 1.0);
+        assert_eq!(vec!["receptor".to_string(), "kinase".to_string()], words);
+
+        let trailing = vec!["receptor".to_string(), "kinase".to_string(), "and".to_string()];
+        let (words, _) = trim_dangling_functional_words(trailing, 1.0);
+        assert_eq!(vec!["receptor".to_string(), "kinase".to_string()], words);
+
+        // More than one, on either end, and the subtracted score matches how many were removed:
+        let both_ends = vec![
+            "of".to_string(),
+            "the".to_string(),
+            "receptor".to_string(),
+            "kinase".to_string(),
+            "and".to_string(),
+        ];
+        let (words, score) = trim_dangling_functional_words(both_ends, 1.0);
+        assert_eq!(vec!["receptor".to_string(), "kinase".to_string()], words);
+        assert_abs_diff_eq!(1.0 - 3.0 * NON_INFORMATIVE_WORD_SCORE, score, epsilon = 1e-15);
+    }
+
+    /// A connector standing BETWEEN two surviving words is not touched: it is still connecting two
+    /// things that are both actually there, whatever lower-scoring word the DAG skipped to reach
+    /// the second one.
+    #[test]
+    fn a_connector_between_two_surviving_words_is_left_alone() {
+        let words = vec!["receptor".to_string(), "and".to_string(), "kinase".to_string()];
+        let (trimmed, score) = trim_dangling_functional_words(words.clone(), 1.0);
+        assert_eq!(words, trimmed);
+        assert_eq!(1.0, score);
+    }
+
+    /// A phrase that is connectors only -- which can only arise if every informative word of a
+    /// description scored at or below zero, since `first_kept` would otherwise have anchored the
+    /// phrase on one -- trims down to nothing, and is not a phrase at all.
+    #[test]
+    fn a_phrase_of_connectors_only_trims_to_empty() {
+        let words = vec!["of".to_string(), "the".to_string()];
+        let (trimmed, _) = trim_dangling_functional_words(words, 1.0);
+        assert!(trimmed.is_empty());
+    }
+
+    /// Matching is case-insensitive and by the closed `FUNCTIONAL_WORDS` set, not every
+    /// non-informative word: 'protein' standing alone is left exactly where it is.
+    #[test]
+    fn matching_is_case_insensitive_and_only_the_closed_connector_set() {
+        let leading_capitalised = vec!["And".to_string(), "kinase".to_string()];
+        let (words, _) = trim_dangling_functional_words(leading_capitalised, 1.0);
+        assert_eq!(vec!["kinase".to_string()], words);
+
+        let lone_protein = vec!["protein".to_string()];
+        let (words, score) = trim_dangling_functional_words(lone_protein.clone(), 1.0);
+        assert_eq!(lone_protein, words);
+        assert_eq!(1.0, score);
     }
 
     /// An account of an annotation costs what it holds, and a family holds tens of thousands of hit

@@ -57,6 +57,19 @@ fn builtin_pairs(content: &str, list: DefaultList) -> PairList {
 /// The score assigned to non informative words:
 pub const NON_INFORMATIVE_WORD_SCORE : f64 = 0.000001;
 
+/// The closed class of connector words -- conjunctions and prepositions -- that a chosen phrase
+/// must not be left dangling on. Every one of them is already in `NON_INFORMATIVE_WORDS_REGEXS`
+/// (so none of them is ever the reason a phrase is chosen), but not every non-informative word is
+/// one of these: 'protein', 'member' and 'gene' read perfectly well standing alone, while 'and' or
+/// 'of' standing alone, with whatever they connected having been dropped, do not. See
+/// `hrd::trim_dangling_functional_words`, which is what this list is for.
+///
+/// Deliberately NOT a regex list, and NOT every word `non_informative_words_regexs.txt` calls a
+/// function word: this is a closed set of six, checked by exact (lower-case) match against a word
+/// already known not to be in the corpus (see `hrd::highest_scoring_phrase`'s `ciic` lookup),
+/// which is simpler and cheaper than re-testing a word against a regex list a second time.
+pub const FUNCTIONAL_WORDS: [&str; 6] = ["the", "and", "or", "from", "to", "of"];
+
 /// The value of `-q` that means "centre the word scores at their MEAN", not at a quantile. A
 /// quantile lies in `[0, 1]`, so no quantile can be mistaken for it. It was the literal 50 in the
 /// parser, in the scoring and in the help, each written separately; a sentinel written in several

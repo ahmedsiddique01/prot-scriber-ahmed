@@ -10,6 +10,7 @@
 pub mod corpus;
 pub mod description;
 pub mod stats;
+pub mod typos;
 
 use crate::default::NON_INFORMATIVE_WORD_SCORE;
 use crate::hrd::corpus::Corpus;
@@ -170,6 +171,28 @@ pub fn generate_human_readable_description(
     };
     if annotation.scored.is_empty() {
         return annotation;
+    }
+
+    // A word one edit apart from a commoner word of this SAME query is treated as a misspelling
+    // of it, and rewritten to it, before anything below counts a single occurrence: counting is
+    // what decides a word's score, and a typo's whole effect is to make a real word look rarer
+    // than it is by splitting its count with a misspelling of itself. Scoped to this query's own
+    // words only, the same way the corpus below is. See `typos::typo_corrections`.
+    let mut raw_word_counts: HashMap<String, u64> = HashMap::new();
+    for scored in &annotation.scored {
+        for word in &scored.words {
+            *raw_word_counts.entry(word.clone()).or_insert(0) += 1;
+        }
+    }
+    let typo_corrections = typos::typo_corrections(&raw_word_counts);
+    if !typo_corrections.is_empty() {
+        for scored in annotation.scored.iter_mut() {
+            for word in scored.words.iter_mut() {
+                if let Some(canonical) = typo_corrections.get(word) {
+                    *word = canonical.clone();
+                }
+            }
+        }
     }
 
     // The corpus the words are scored against, which is this annotee's own hit descriptions and

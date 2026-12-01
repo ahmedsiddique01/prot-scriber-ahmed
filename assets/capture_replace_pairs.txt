@@ -17,6 +17,17 @@
 (?i)\b(?P<first>duf|pf|ipr|pthr|go|kegg|ec)(?P<second>[0-9:]+)\b
 $first~$second
 
+# A two-word biological term that must survive or vanish as a unit, not as two independently
+# scored words -- joined with a backtick, NOT the tilde the accession rule above uses: that one is
+# polished away to NOTHING ('duf~4228' -> 'duf4228', which is how an accession is written), while
+# this join must polish back to a SPACE ('zinc`finger' -> 'zinc finger', which is how a reader
+# expects a two-word term written) -- see the backtick pair in polish_capture_replace_pairs.txt.
+# The split regex treats neither character as a separator, so scoring still sees one token.
+# Without this, 'zinc finger' can lose either half on its own and leave 'zinc domain' or a bare
+# 'finger' behind.
+(?i)\bzinc\s+finger\b
+zinc`finger
+
 # A trailing copy number on a gene name, so that ADH1 and ADH2 agree on 'adh' and reinforce each
 # other's count. THREE letters at least: with two it destroys the name instead, because CD5, VP2,
 # UL6, GP4, IF3 and SH3 are names in which the number IS the identity.

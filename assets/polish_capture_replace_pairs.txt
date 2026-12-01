@@ -22,4 +22,10 @@
 # through the splitting, and a reader wants to see 'duf4228'.
 ~
 
+# The sentinel a two-word phrase was joined with, which has done its work by now: it held
+# 'zinc`finger' together as one word through scoring and the splitting, and a reader wants to see
+# 'zinc finger' -- a space, not nothing, which is what tells it apart from the tilde above.
+`
+ 
+
 

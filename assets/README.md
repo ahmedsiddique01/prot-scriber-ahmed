@@ -77,15 +77,17 @@ Applied to each description as it is prepared for scoring, in this order:
 
 1. Joins a domain accession to its number with a `~` sentinel, so that `DUF4228`, `PF01234` and
    their kind survive the pairs below intact. It has to come first for that reason.
-2. Strips a trailing copy number, so that `eix2` and `SBT4.15` are recognised as the same word as
+2. Joins a two-word biological n-gram (`zinc finger`) into one scored token with a `` ` ``
+   sentinel — not the `~` above, which polishes away to nothing rather than back to a space.
+3. Strips a trailing copy number, so that `eix2` and `SBT4.15` are recognised as the same word as
    the rest of their family. Three letters at least, so that `CD5`, `VP2` and `SH3` keep theirs.
-3. Deletes a bare number standing on its own, such as `4`, `4.12` or `12-4`.
-4. Deletes a locus code sitting inside a real description — `ZYRO0A01628g`, `C1952.04c` — and
+4. Deletes a bare number standing on its own, such as `4`, `4.12` or `12-4`.
+5. Deletes a locus code sitting inside a real description — `ZYRO0A01628g`, `C1952.04c` — and
    keeps the description around it, which a blacklist rule cannot do. A run of four or more digits
    is what marks one, so `SLC25A24` and `C18orf32` are left alone.
-5. Deletes a word repeated later in the same description, keeping the first mention and what lies
+6. Deletes a word repeated later in the same description, keeping the first mention and what lies
    between. The back-reference is why this list needs fancy-regex.
-6. Collapses the runs of whitespace the pairs above leave behind.
+7. Collapses the runs of whitespace the pairs above leave behind.
 
 ### `polish_capture_replace_pairs.txt` — `--polish-capture-replace-pairs` (`-d`)
 
@@ -93,7 +95,9 @@ Applied once to the finished description:
 
 1. Deletes a dangling conjunction or article left at the end, which a description cut short by
    filtering is often left ending on.
-2. Deletes the `~` sentinel pair 1 above put in, now that it has done its work: a reader wants to
+2. Replaces the `` ` `` sentinel pair 2 above put in with a space, now that it has done its work:
+   a reader wants to see `zinc finger`, not `zincfinger`.
+3. Deletes the `~` sentinel pair 1 above put in, now that it has done its work: a reader wants to
    see `duf4228`.
 
 ## Not a list at all

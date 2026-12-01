@@ -445,8 +445,15 @@ mod tests {
         assert_eq!(named(crate::input::assets::FILTER_STITLE_REGEXS_UNIREF, "uniref"), 18);
         assert_eq!(named(crate::input::assets::FILTER_STITLE_REGEXS_REFSEQ, "refseq"), 21);
         assert_eq!(named(crate::input::assets::FILTER_STITLE_REGEXS_PDB, "pdb"), 18);
-        assert_eq!(CAPTURE_REPLACE_DESCRIPTION_PAIRS.len(), 6);
-        assert_eq!(POLISH_CAPTURE_REPLACE_PAIRS.len(), 2);
+        // 6 until 01.12.2026, when a 7th pair was added: 'zinc finger' is joined into one scored
+        // token, an n-gram that must survive or vanish as a unit rather than as two independently
+        // scored words.
+        assert_eq!(CAPTURE_REPLACE_DESCRIPTION_PAIRS.len(), 7);
+        // 2 until 01.12.2026, when a 3rd pair was added: the backtick sentinel the new 'zinc
+        // finger' pair above joins with is polished to a space rather than deleted, which is what
+        // the existing tilde sentinel does for a domain accession -- the two must polish
+        // differently, so they cannot share one sentinel character.
+        assert_eq!(POLISH_CAPTURE_REPLACE_PAIRS.len(), 3);
     }
 
     /// A list may carry comments and blank lines, because a list is documentation as much as it is

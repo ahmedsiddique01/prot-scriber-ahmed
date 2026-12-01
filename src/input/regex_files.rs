@@ -445,10 +445,12 @@ mod tests {
         assert_eq!(named(crate::input::assets::FILTER_STITLE_REGEXS_UNIREF, "uniref"), 18);
         assert_eq!(named(crate::input::assets::FILTER_STITLE_REGEXS_REFSEQ, "refseq"), 21);
         assert_eq!(named(crate::input::assets::FILTER_STITLE_REGEXS_PDB, "pdb"), 18);
-        // 6 until 01.12.2026, when a 7th pair was added: 'zinc finger' is joined into one scored
-        // token, an n-gram that must survive or vanish as a unit rather than as two independently
-        // scored words.
-        assert_eq!(CAPTURE_REPLACE_DESCRIPTION_PAIRS.len(), 7);
+        // 6 until 01.12.2026, when 8 more pairs were added: 'zinc finger' is joined into one
+        // scored token (an n-gram, pair 7), and 7 synonym pairs normalise 'ATP-binding
+        // cassette'/'ABC', the four Greek letters common in gene nomenclature (alpha, beta,
+        // gamma, delta), and 'sulphate'/'sulphur' to the forms already used elsewhere, so two
+        // hits spelling the same thing differently reinforce one shared word count.
+        assert_eq!(CAPTURE_REPLACE_DESCRIPTION_PAIRS.len(), 14);
         // 2 until 01.12.2026, when a 3rd pair was added: the backtick sentinel the new 'zinc
         // finger' pair above joins with is polished to a space rather than deleted, which is what
         // the existing tilde sentinel does for a domain accession -- the two must polish

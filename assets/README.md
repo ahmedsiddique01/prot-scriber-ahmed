@@ -79,15 +79,27 @@ Applied to each description as it is prepared for scoring, in this order:
    their kind survive the pairs below intact. It has to come first for that reason.
 2. Joins a two-word biological n-gram (`zinc finger`) into one scored token with a `` ` ``
    sentinel — not the `~` above, which polishes away to nothing rather than back to a space.
-3. Strips a trailing copy number, so that `eix2` and `SBT4.15` are recognised as the same word as
-   the rest of their family. Three letters at least, so that `CD5`, `VP2` and `SH3` keep theirs.
-4. Deletes a bare number standing on its own, such as `4`, `4.12` or `12-4`.
-5. Deletes a locus code sitting inside a real description — `ZYRO0A01628g`, `C1952.04c` — and
-   keeps the description around it, which a blacklist rule cannot do. A run of four or more digits
-   is what marks one, so `SLC25A24` and `C18orf32` are left alone.
-6. Deletes a word repeated later in the same description, keeping the first mention and what lies
-   between. The back-reference is why this list needs fancy-regex.
-7. Collapses the runs of whitespace the pairs above leave behind.
+3. Normalises `ATP-binding cassette`, spelled out, to `abc`, the abbreviation hits that already
+   abbreviate it use. Comes before pair 10 below, or a following `1` in `ABC1` would be read as
+   this phrase's own copy number.
+4. Normalises the Greek letter `α`, common in gene nomenclature (`TNF-α`), to its spelled-out
+   Latin name `alpha`, so a hit using the letter and a hit spelling it out agree on one word.
+5. The same for `β` → `beta`.
+6. The same for `γ` → `gamma`.
+7. The same for `δ` → `delta`.
+8. Normalises the British spelling `sulphate` to the American `sulfate`, so the two spellings
+   agree on one word — not a blanket `ph`→`f` rule, which would also rewrite `phosphate` and the
+   like.
+9. The same for `sulphur` → `sulfur`.
+10. Strips a trailing copy number, so that `eix2` and `SBT4.15` are recognised as the same word as
+    the rest of their family. Three letters at least, so that `CD5`, `VP2` and `SH3` keep theirs.
+11. Deletes a bare number standing on its own, such as `4`, `4.12` or `12-4`.
+12. Deletes a locus code sitting inside a real description — `ZYRO0A01628g`, `C1952.04c` — and
+    keeps the description around it, which a blacklist rule cannot do. A run of four or more digits
+    is what marks one, so `SLC25A24` and `C18orf32` are left alone.
+13. Deletes a word repeated later in the same description, keeping the first mention and what lies
+    between. The back-reference is why this list needs fancy-regex.
+14. Collapses the runs of whitespace the pairs above leave behind.
 
 ### `polish_capture_replace_pairs.txt` — `--polish-capture-replace-pairs` (`-d`)
 

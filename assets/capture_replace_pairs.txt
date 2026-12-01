@@ -28,6 +28,36 @@ $first~$second
 (?i)\bzinc\s+finger\b
 zinc`finger
 
+# 'ATP-binding cassette', spelled out, normalised to the abbreviation every hit that already
+# abbreviates it uses -- so the two forms reinforce one count instead of splitting it. Must run
+# before the trailing-copy-number rule below, or a following '1' in 'ABC1' would be read as this
+# phrase's own copy number rather than the gene's.
+(?i)\batp[-\s]binding\s+cassette\b
+abc
+
+# A lower-case Greek letter used in a gene or protein name (TNF-α, IL-6rα), normalised to its
+# spelled-out Latin name so a hit using the letter and a hit spelling it out agree on one word.
+# Restricted to the four letters common in gene nomenclature; runs after lower-casing, so only the
+# lower-case Greek codepoint need be matched.
+α
+alpha
+β
+beta
+γ
+gamma
+δ
+delta
+
+# British/American spelling variants of two words common in protein names (sulphate/sulfate,
+# sulphur/sulfur), so the two spellings reinforce one count instead of splitting it. Deliberately
+# NOT a blanket 'ph'->'f' rule: that would also rewrite 'phosphate' to 'fosfate', 'phosphorylated'
+# to 'fosforylated', and every other legitimate 'ph' word, so only these two whole words are
+# matched.
+(?i)\bsulphate\b
+sulfate
+(?i)\bsulphur\b
+sulfur
+
 # A trailing copy number on a gene name, so that ADH1 and ADH2 agree on 'adh' and reinforce each
 # other's count. THREE letters at least: with two it destroys the name instead, because CD5, VP2,
 # UL6, GP4, IF3 and SH3 are names in which the number IS the identity.
